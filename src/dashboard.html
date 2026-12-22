@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GapGPT Local API — پنل مدیریت</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --card: #1e293b;
+      --border: #334155;
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --ok: #22c55e;
+      --warn: #f59e0b;
+      --err: #ef4444;
+    }
+    * { box-sizing: border-box; font-family: "Segoe UI", Tahoma, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); line-height: 1.6; }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 24px 16px 60px; }
+    h1 { margin: 0 0 6px; font-size: 1.6rem; }
+    .sub { color: var(--muted); margin-bottom: 20px; font-size: 0.95rem; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 18px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+    .card h2 { margin: 0 0 12px; font-size: 1.08rem; display: flex; align-items: center; justify-content: space-between; }
+    .badge { padding: 3px 10px; border-radius: 999px; font-size: 0.78rem; font-weight: 600; }
+    .badge.ok { background: rgba(34,197,94,.18); color: #86efac; }
+    .badge.err { background: rgba(239,68,68,.18); color: #fca5a5; }
+    .badge.warn { background: rgba(245,158,11,.18); color: #fcd34d; }
+    .mono { font-family: Consolas, monospace; direction: ltr; text-align: left; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px 12px; font-size: 0.88rem; overflow-x: auto; white-space: pre-wrap; word-break: break-all; }
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin: 10px 0 4px; }
+    input, textarea, select { width: 100%; background: #0b1220; color: var(--text); border: 1px solid var(--border); border-radius: 8px; padding: 9px 11px; font-size: 0.92rem; }
+    input:focus, textarea:focus, select:focus { outline: 2px solid var(--primary); border-color: transparent; }
+    .row { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    button { background: var(--primary); color: #fff; border: none; border-radius: 8px; padding: 9px 14px; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
+    button:hover { background: var(--primary-hover); }
+    button.sec { background: #334155; }
+    button.sec:hover { background: #475569; }
+    button.danger { background: #991b1b; }
+    button.danger:hover { background: #b91c1c; }
+    .msg { margin-top: 10px; font-size: 0.88rem; min-height: 20px; }
+    .msg.ok { color: #86efac; }
+    .msg.err { color: #fca5a5; }
+    .tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .tab { background: #0b1220; color: var(--muted); border: 1px solid var(--border); padding: 6px 12px; border-radius: 8px; cursor: pointer; font-size: 0.85rem; }
+    .tab.active { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .hidden { display: none; }
+    .kv { display: flex; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid rgba(148,163,184,.12); font-size: 0.9rem; }
+    .kv:last-child { border-bottom: none; }
+    #chatOut { min-height: 110px; max-height: 320px; overflow-y: auto; white-space: pre-wrap; direction: auto; text-align: start; margin-top: 10px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <h1>GapGPT Local API — پنل مدیریت ویندوز</h1>
+    <div class="sub">تبدیل چت GapGPT به Base URL استاندارد OpenAI برای استفاده در CodeGPT، Cline، Cursor، Open WebUI و پایتون</div>
+
+    <div class="grid">
+      <div class="card">
+        <h2>
+          <span>وضعیت سرور و Base URL</span>
+          <span id="authBadge" class="badge warn">در حال بررسی...</span>
+        </h2>
+        <div class="kv"><span>Base URL:</span><strong id="baseUrlText" dir="ltr">-</strong></div>
+        <div class="kv"><span>API Key:</span><strong id="apiKeyHint" dir="ltr">sk-gapgpt</strong></div>
+        <div class="kv"><span>اعتبار توکن:</span><strong id="tokenExp">-</strong></div>
+        <div class="kv"><span>وضعیت سهمیه:</span><strong id="quotaStatus">-</strong></div>
+        <div class="row">
+          <button onclick="copyText(document.getElementById('baseUrlText').textContent)">کپی Base URL</button>
+          <button class="sec" onclick="refreshStatus()">بروزرسانی وضعیت</button>
+          <button class="sec" onclick="renewToken()">تمدید توکن</button>
+          <button class="sec" onclick="clearSessions()">پاک کردن کش چت</button>
+        </div>
+        <div id="statusMsg" class="msg"></div>
+      </div>
+
+      <div class="card">
+        <h2><span>اتصال به حساب GapGPT</span></h2>
+        <div class="tabs">
+          <div class="tab active" onclick="switchAuthTab('pass', this)">نام کاربری و رمز</div>
+          <div class="tab" onclick="switchAuthTab('token', this)">ورود با توکن</div>
+          <div class="tab" onclick="switchAuthTab('desktop', this)">از GapGPT Desktop</div>
+        </div>
+
+        <div id="tab-pass">
+          <label>نام کاربری یا ایمیل GapGPT</label>
+          <input id="inpUser" dir="ltr" placeholder="email@example.com" />
+          <label>رمز عبور</label>
+          <input id="inpPass" type="password" dir="ltr" placeholder="••••••••" />
+          <div class="row">
+            <button onclick="loginPassword()">ورود و ذخیره توکن</button>
+            <button class="danger" onclick="logout()">خروج</button>
+          </div>
+        </div>
+
+        <div id="tab-token" class="hidden">
+          <label>Access Token (JWT)</label>
+          <textarea id="inpAccess" rows="2" dir="ltr" placeholder="eyJhbGciOi..."></textarea>
+          <label>Refresh Token (اختیاری - برای تمدید خودکار)</label>
+          <input id="inpRefresh" dir="ltr" placeholder="eyJhbGciOi..." />
+          <div class="row">
+            <button onclick="saveManualToken()">ذخیره توکن</button>
+          </div>
+        </div>
+
+        <div id="tab-desktop" class="hidden">
+          <p style="font-size:0.88rem;color:var(--muted);margin-top:0">
+            اگر اپلیکیشن ویندوزی <b>GapGPT Desktop</b> نصب و لاگین است، با یک کلیک توکن شما از حافظه امن ویندوز استخراج می‌شود.
+          </p>
+          <div class="row">
+            <button onclick="extractDesktop()">استخراج خودکار از GapGPT Desktop</button>
+          </div>
+        </div>
+
+        <div id="authMsg" class="msg"></div>
+      </div>
+    </div>
+
+    <div class="card" style="margin-bottom:18px">
+      <h2><span>تست زنده API (Streaming)</span></h2>
+      <div class="grid" style="margin-bottom:0">
+        <div>
+          <label id="modelLabel">مدل</label>
+          <select id="selModel" dir="ltr"></select>
+        </div>
+        <div>
+          <label>عمق استدلال (Reasoning Effort)</label>
+          <select id="selEffort" dir="ltr">
+            <option value="high">high (عمیق)</option>
+            <option value="medium">medium (متفکر)</option>
+            <option value="low">low (سریع)</option>
+          </select>
+        </div>
+      </div>
+      <label>پیام تستی</label>
+      <textarea id="inpPrompt" rows="2" placeholder="سلام! یک تابع کوتاه پایتون برای معکوس کردن رشته بنویس."></textarea>
+      <div class="row">
+        <button onclick="sendTestChat()">ارسال تست استریم</button>
+      </div>
+      <div id="chatOut" class="mono">پاسخ اینجا نمایش داده می‌شود...</div>
+    </div>
+
+    <div class="card">
+      <h2><span>تنظیمات آماده برای ابزارها (CodeGPT / Cline / Cursor / Python)</span></h2>
+      <div class="tabs">
+        <div class="tab active" onclick="switchGuide('codegpt', this)">CodeGPT (VS Code)</div>
+        <div class="tab" onclick="switchGuide('cline', this)">Cline / Roo Code</div>
+        <div class="tab" onclick="switchGuide('python', this)">Python (OpenAI SDK)</div>
+        <div class="tab" onclick="switchGuide('curl', this)">PowerShell / cURL</div>
+      </div>
+      <div id="guideBox" class="mono"></div>
+      <div class="row">
+        <button class="sec" onclick="copyText(document.getElementById('guideBox').textContent)">کپی تنظیمات</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ORIGIN = window.location.origin;
+    const BASE_URL = ORIGIN + '/v1';
+    document.getElementById('baseUrlText').textContent = BASE_URL;
+
+    const guides = {
+      codegpt: () => `در افزونه CodeGPT در VS Code:
+1. Provider را روی "Custom" یا "OpenAI Compatible" بگذارید.
+2. Base URL / API Link:
+   ${BASE_URL}
+3. API Key:
+   sk-gapgpt
+4. Model:
+   gpt-6-astra  (یا claude-opus / claude-sonnet / gemini-4-argon / deepseek)`,
+      cline: () => `در تنظیمات Cline یا Roo Code در VS Code:
+- API Provider: OpenAI Compatible
+- Base URL: ${BASE_URL}
+- API Key: sk-gapgpt
+- Model ID: claude-sonnet  (یا gpt-6-astra / claude-opus)`,
+      python: () => `from openai import OpenAI
+
+client = OpenAI(
+    base_url="${BASE_URL}",
+    api_key="sk-gapgpt"
+)
+
+resp = client.chat.completions.create(
+    model="gpt-6-astra",
+    messages=[{"role": "user", "content": "سلام!"}],
+    stream=False
+)
+print(resp.choices[0].message.content)`,
+      curl: () => `curl.exe -N ${BASE_URL}/chat/completions ^
+  -H "Authorization: Bearer sk-gapgpt" ^
+  -H "Content-Type: application/json" ^
+  -d "{\\"model\\":\\"gpt-6-astra\\",\\"stream\\":true,\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"Hello!\\"}]}"`
+    };
+
+    function switchGuide(key, el) {
+      document.querySelectorAll('#guideBox')[0].textContent = guides[key]();
+      el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+    }
+    document.getElementById('guideBox').textContent = guides.codegpt();
+
+    function switchAuthTab(key, el) {
+      ['pass', 'token', 'desktop'].forEach(k => document.getElementById('tab-' + k).classList.toggle('hidden', k !== key));
+      el.parentElement.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+      el.classList.add('active');
+    }
+
+    async function copyText(txt) {
+      await navigator.clipboard.writeText(txt);
+      showMsg('statusMsg', 'کپی شد!', true);
+    }
+
+    function showMsg(id, text, ok) {
+      const el = document.getElementById(id);
+      el.textContent = text;
+      el.className = 'msg ' + (ok ? 'ok' : 'err');
+    }
+
+    async function loadModels(force = false) {
+      try {
+        const res = await fetch('/v1/models' + (force ? '?refresh=true' : ''));
+        const data = await res.json();
+        const list = data.data || [];
+        const sel = document.getElementById('selModel');
+        const prev = sel.value;
+        sel.innerHTML = '';
+        list.forEach(m => {
+          const opt = document.createElement('option');
+          opt.value = m.id;
+          opt.textContent = m.id;
+          sel.appendChild(opt);
+        });
+        if (prev && list.some(x => x.id === prev)) sel.value = prev;
+        const lbl = document.getElementById('modelLabel');
+        const synced = res.headers.get('X-GapGPT-Live-Synced') === 'true';
+        if (lbl) lbl.textContent = 'مدل (' + list.length + ' مدل' + (synced ? ' — همگام‌سازی زنده از GapGPT' : '') + ')';
+      } catch {}
+    }
+
+    async function refreshStatus() {
+      loadModels(true);
+      try {
+        const [hRes, aRes] = await Promise.all([fetch('/health'), fetch('/auth/status')]);
+        const h = await hRes.json();
+        const a = await aRes.json();
+        const badge = document.getElementById('authBadge');
+        if (a.authenticated) {
+          badge.textContent = 'متصل (' + (a.source || 'ok') + ')';
+          badge.className = 'badge ok';
+          document.getElementById('tokenExp').textContent = a.days_remaining != null ? (a.days_remaining + ' روز باقی‌مانده') : 'فعال';
+          try {
+            const qRes = await fetch('/quota');
+            if (qRes.ok) {
+              const q = await qRes.json();
+              document.getElementById('quotaStatus').textContent = (q.plan || '') + ' — ' + (q.status || '');
+            }
+          } catch {}
+        } else {
+          badge.textContent = 'نیاز به ورود';
+          badge.className = 'badge err';
+          document.getElementById('tokenExp').textContent = a.status === 'expired' ? 'منقضی شده' : 'ثبت نشده';
+          document.getElementById('quotaStatus').textContent = '-';
+        }
+        document.getElementById('apiKeyHint').textContent = h.api_key_required ? '(از فایل .env)' : 'sk-gapgpt (هر کلیدی آزاد است)';
+      } catch (e) {
+        showMsg('statusMsg', 'خطا در اتصال به سرور محلی: ' + e.message, false);
+      }
+    }
+
+    async function loginPassword() {
+      const username = document.getElementById('inpUser').value.trim();
+      const password = document.getElementById('inpPass').value;
+      if (!username || !password) return showMsg('authMsg', 'نام کاربری و رمز عبور را وارد کنید.', false);
+      showMsg('authMsg', 'در حال ورود...', true);
+      const res = await fetch('/auth/login', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showMsg('authMsg', 'ورود با موفقیت انجام شد و توکن ذخیره گردید.', true);
+        refreshStatus();
+      } else {
+        showMsg('authMsg', data.error?.message || data.error || 'ورود ناموفق بود.', false);
+      }
+    }
+
+    async function saveManualToken() {
+      const accessToken = document.getElementById('inpAccess').value.trim();
+      const refreshToken = document.getElementById('inpRefresh').value.trim();
+      const res = await fetch('/auth/token', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ accessToken, refreshToken })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        showMsg('authMsg', 'توکن ذخیره شد.', true);
+        refreshStatus();
+      } else {
+        showMsg('authMsg', data.error || 'خطا در ذخیره توکن.', false);
+      }
+    }
+
+    async function extractDesktop() {
+      showMsg('authMsg', 'در حال استخراج از GapGPT Desktop...', true);
+      const res = await fetch('/auth/desktop', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        showMsg('authMsg', 'توکن با موفقیت از GapGPT Desktop استخراج شد.', true);
+        refreshStatus();
+      } else {
+        showMsg('authMsg', data.error?.message || 'استخراج ناموفق بود.', false);
+      }
+    }
+
+    async function renewToken() {
+      const res = await fetch('/auth/renew', { method: 'POST' });
+      const data = await res.json();
+      if (res.ok) {
+        showMsg('statusMsg', 'توکن تمدید شد.', true);
+        refreshStatus();
+      } else {
+        showMsg('statusMsg', data.error?.message || 'تمدید ناموفق بود.', false);
+      }
+    }
+
+    async function logout() {
+      await fetch('/auth/logout', { method: 'POST' });
+      showMsg('authMsg', 'خروج انجام شد.', true);
+      refreshStatus();
+    }
+
+    async function clearSessions() {
+      await fetch('/sessions', { method: 'DELETE' });
+      showMsg('statusMsg', 'کش مکالمات پاک شد.', true);
+    }
+
+    async function sendTestChat() {
+      const prompt = document.getElementById('inpPrompt').value.trim() || 'سلام! خودت را در یک خط معرفی کن.';
+      const model = document.getElementById('selModel').value || 'gpt-6-astra';
+      const effort = document.getElementById('selEffort').value || 'high';
+      const out = document.getElementById('chatOut');
+      out.textContent = 'در حال دریافت پاسخ...';
+
+      try {
+        const res = await fetch('/v1/chat/completions', {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            'Authorization': 'Bearer sk-gapgpt',
+            'X-New-Chat': 'true'
+          },
+          body: JSON.stringify({
+            model,
+            reasoning_effort: effort,
+            stream: true,
+            messages: [{ role: 'user', content: prompt }]
+          })
+        });
+
+        if (!res.ok) {
+          out.textContent = await res.text();
+          return;
+        }
+
+        out.textContent = '';
+        const reader = res.body.getReader();
+        const decoder = new TextDecoder();
+        let buffer = '';
+        while (true) {
+          const { done, value } = await reader.read();
+          if (done) break;
+          buffer += decoder.decode(value, { stream: true });
+          const lines = buffer.split('\n');
+          buffer = lines.pop() || '';
+          for (const line of lines) {
+            const trimmed = line.trim();
+            if (!trimmed.startsWith('data: ')) continue;
+            const payload = trimmed.slice(6);
+            if (payload === '[DONE]') break;
+            try {
+              const json = JSON.parse(payload);
+              const content = json.choices?.[0]?.delta?.content;
+              if (content) out.textContent += content;
+            } catch {}
+          }
+        }
+      } catch (e) {
+        out.textContent = 'خطا: ' + e.message;
+      }
+    }
+
+    loadModels();
+    refreshStatus();
+  </script>
+</body>
+</html>

@@ -1,0 +1,27 @@
+# برای سفارشی‌سازی تنظیمات، این فایل را به نام .env تغییر نام دهید:
+
+# پورت و آدرس سرور محلی
+HOST=127.0.0.1
+PORT=8080
+
+# کلید API محلی (اگر خالی بماند، هر کلیدی مثل sk-gapgpt پذیرفته می‌شود)
+API_KEY=
+
+# مدل و عمق استدلال پیش‌فرض
+DEFAULT_MODEL=gpt-6-astra
+DEFAULT_EFFORT=high
+
+# سوییچ خودکار به مدل جایگزین در صورت پر شدن سهمیه
+AUTO_FALLBACK=true
+
+# باز شدن خودکار داشبورد هنگام اجرا در ویندوز
+OPEN_DASHBOARD=true
+
+# مهلت انتظار پاسخ (میلی‌ثانیه)
+REQUEST_TIMEOUT_MS=300000
+
+# احراز هویت (اختیاری - می‌توانید از داخل داشبورد وب وارد شوید)
+GAPGPT_TOKEN=
+GAPGPT_REFRESH_TOKEN=
+GAPGPT_USERNAME=
+GAPGPT_PASSWORD=

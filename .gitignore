@@ -1,0 +1,6 @@
+.env
+.token
+session_store.json
+node_modules/
+*.log
+__pycache__/

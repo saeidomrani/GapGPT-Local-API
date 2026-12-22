@@ -1,0 +1,14 @@
+{
+  "name": "gapgpt-local-api",
+  "version": "1.0.0",
+  "description": "Zero-dependency Windows-friendly Local OpenAI-Compatible API & Base URL for GapGPT Chat (works with CodeGPT, Cline, Cursor, Open WebUI, Python)",
+  "type": "module",
+  "main": "server.mjs",
+  "scripts": {
+    "start": "node server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "engines": {
+    "node": ">=22.0.0"
+  }
+}
