@@ -32,7 +32,7 @@ loadEnvFile();
 export function getConfig() {
   return {
     host: (process.env.HOST || '127.0.0.1').trim(),
-    port: parseInt(process.env.PORT || '8080', 10) || 8080,
+    port: Number(process.env.PORT || '8080'),
     apiKey: (process.env.API_KEY || '').trim(),
     defaultModel: (process.env.DEFAULT_MODEL || 'gpt-6-astra').trim(),
     defaultEffort: (process.env.DEFAULT_EFFORT || 'high').trim(),

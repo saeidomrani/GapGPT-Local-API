@@ -18,6 +18,8 @@
 
 ![GapGPT Local API Dashboard](assets/dashboard-preview.png)
 
+Illustrative screenshot from an earlier build; local authentication requirements have changed.
+
 ---
 
 ## 🇬🇧 English Documentation
@@ -44,17 +46,17 @@ Use your **GapGPT** chat subscription as a standard local **OpenAI-compatible `b
 ### Quick Start (Windows)
 
 1. Clone or download this repository.
-2. Double-click **`Start-GapGPT-API.bat`** (or run `node server.mjs`).
-3. The local dashboard opens automatically on port `8080` (`127.0.0.1:8080/dashboard`).
+2. Copy `config.sample.txt` to `.env` and set a unique local `API_KEY` (at least 16 characters). Double-click **`Start-GapGPT-API.bat`** (or run `node server.mjs`).
+3. The local dashboard opens automatically on port `8080` (`127.0.0.1:8080/dashboard`). For the browser prompt, username is `local` and password is the independent local `API_KEY`. Stop the server using Ctrl+C in its own window.
 4. Sign in to your GapGPT account inside the dashboard and click **Send Test** to verify streaming.
 
 ### Client Setup (CodeGPT, Cline, Cursor, Python)
 
-Use the **Base URL** shown in the dashboard (`127.0.0.1:8080/v1` with `http://`) and API key `sk-gapgpt` (by default any key is accepted; copy `config.sample.txt` to `.env` to lock it with your own `API_KEY`):
+Use the **Base URL** shown in the dashboard (`127.0.0.1:8080/v1` with `http://`) and your configured local `API_KEY`:
 
-- **CodeGPT (VS Code):** Provider = `Custom` / `OpenAI Compatible`, Base URL = `<dashboard Base URL>`, API Key = `sk-gapgpt`, Model = `gpt-6.3-astra` or `claude-sonnet-5-5`.
-- **Cline / Roo Code (VS Code):** API Provider = `OpenAI Compatible`, Base URL = `<dashboard Base URL>`, API Key = `sk-gapgpt`, Model ID = `claude-sonnet-5-5`.
-- **Python (`openai` SDK):** Set `base_url` to your local `/v1` address and `api_key="sk-gapgpt"`.
+- **CodeGPT (VS Code):** Provider = `Custom` / `OpenAI Compatible`, Base URL = `<dashboard Base URL>`, API Key = `YOUR_LOCAL_API_KEY`, Model = `gpt-6.3-astra` or `claude-sonnet-5-5`.
+- **Cline / Roo Code (VS Code):** API Provider = `OpenAI Compatible`, Base URL = `<dashboard Base URL>`, API Key = `YOUR_LOCAL_API_KEY`, Model ID = `claude-sonnet-5-5`.
+- **Python (`openai` SDK):** Set `base_url` to your local `/v1` address and `api_key="YOUR_LOCAL_API_KEY"`.
 
 ---
 
@@ -85,16 +87,16 @@ Use the **Base URL** shown in the dashboard (`127.0.0.1:8080/v1` with `http://`)
 ### راه‌اندازی سریع در ویندوز (۲ مرحله)
 
 1. مخزن را دانلود یا کلون کنید.
-2. روی **`Start-GapGPT-API.bat`** دابل‌کلیک کنید (در صورت باز بودن نمونه قبلی روی پورت `8080`، خودکار آن را می‌بندد و سرور جدید را اجرا می‌کند).
-3. داشبورد محلی روی پورت `8080` باز می‌شود. وارد حساب GapGPT شوید و در بخش «تست زنده» استریم را امتحان کنید.
+2. فایل `config.sample.txt` را به `.env` کپی کنید و یک `API_KEY` محلی و مستقل (حداقل ۱۶ کاراکتر) تعیین کنید. سپس روی **`Start-GapGPT-API.bat`** دابل‌کلیک کنید. اگر پورت اشغال باشد برنامهٔ دیگری بسته نمی‌شود.
+3. داشبورد محلی روی پورت `8080` باز می‌شود. در پنجرهٔ احراز هویت مرورگر نام کاربری `local` و رمز همان کلید محلی تعیین‌شده است. برای توقف، در پنجرهٔ سرور Ctrl+C بزنید. وارد حساب GapGPT شوید و در بخش «تست زنده» استریم را امتحان کنید.
 
 ### اتصال به CodeGPT / Cline / Cursor
 
-آدرس **Base URL** را با دکمه «کپی Base URL» از داشبورد بردارید (پورت `8080` با پسوند `/v1`) و کلید API را `sk-gapgpt` بگذارید:
+آدرس **Base URL** را با دکمه «کپی Base URL» از داشبورد بردارید (پورت `8080` با پسوند `/v1`) و کلید API را `YOUR_LOCAL_API_KEY` بگذارید:
 
 - **CodeGPT در VS Code:** گزینه Provider را روی `Custom` یا `OpenAI Compatible` بگذارید، Base URL را وارد کنید و مدل را مثلاً `gpt-6.3-astra` یا `claude-sonnet-5-5` انتخاب کنید.
-- **Cline / Roo Code در VS Code:** روی `OpenAI Compatible` بگذارید، Base URL و `sk-gapgpt` را وارد کنید و شناسه مدل دلخواه را انتخاب کنید.
-- **سفارشی‌سازی تنظیمات:** برای تغییر پورت یا قفل کردن سرور با کلید اختصاصی، فایل `config.sample.txt` را به `.env` تغییر نام دهید و ویرایش کنید.
+- **Cline / Roo Code در VS Code:** روی `OpenAI Compatible` بگذارید، Base URL و `YOUR_LOCAL_API_KEY` را وارد کنید و شناسه مدل دلخواه را انتخاب کنید.
+- **سفارشی‌سازی تنظیمات:** برای تغییر پورت یا کلید اختصاصی، فایل `config.sample.txt` را به `.env` تغییر نام دهید و ویرایش کنید.
 
 ### تست سریع در PowerShell
 
@@ -111,7 +113,7 @@ Use the **Base URL** shown in the dashboard (`127.0.0.1:8080/v1` with `http://`)
 | Method | Path | Description |
 | :--- | :--- | :--- |
 | `GET` | `/dashboard` | Local Web Dashboard (Login, Quota, Live Test, Config Copy) |
-| `GET` | `/health` | Server health, auth status, and active session count |
+| `GET` | `/health` | Authenticated local health and status |
 | `GET` | `/v1/models` | OpenAI-compatible live model list (also `/models`) |
 | `POST` | `/v1/chat/completions` | Chat Completions with SSE streaming, vision & multi-turn (also `/chat/completions`) |
 | `GET` | `/quota` | Live GapGPT account plan and quota status |
@@ -123,7 +125,9 @@ Use the **Base URL** shown in the dashboard (`127.0.0.1:8080/v1` with `http://`)
 ## 🔒 Security Note
 
 - Sensitive runtime files (`.env`, `.token`, `session_store.json`) are listed in `.gitignore` and are **never** committed.
-- By default the server binds strictly to `127.0.0.1` (localhost only). If you expose it on a network, set `API_KEY` inside `.env`.
+- The server is local-only: it refuses non-loopback hosts and cross-origin browser requests. Every endpoint requires the independent local `API_KEY`; do not expose this service to a network.
+- The Start/Stop scripts never terminate processes based on port ownership.
+- `npm test` runs offline local configuration and request-guard tests; it does not test account access or provider integration. Use only provider-authorized interfaces and respect subscription and API restrictions.
 
 ## 🙏 Acknowledgements
 

@@ -64,7 +64,7 @@
           <span id="authBadge" class="badge warn">در حال بررسی...</span>
         </h2>
         <div class="kv"><span>Base URL:</span><strong id="baseUrlText" dir="ltr">-</strong></div>
-        <div class="kv"><span>API Key:</span><strong id="apiKeyHint" dir="ltr">sk-gapgpt</strong></div>
+        <div class="kv"><span>API Key:</span><strong id="apiKeyHint" dir="ltr">YOUR_LOCAL_API_KEY</strong></div>
         <div class="kv"><span>اعتبار توکن:</span><strong id="tokenExp">-</strong></div>
         <div class="kv"><span>وضعیت سهمیه:</span><strong id="quotaStatus">-</strong></div>
         <div class="row">
@@ -168,19 +168,19 @@
 2. Base URL / API Link:
    ${BASE_URL}
 3. API Key:
-   sk-gapgpt
+   YOUR_LOCAL_API_KEY
 4. Model:
    gpt-6-astra  (یا claude-opus / claude-sonnet / gemini-4-argon / deepseek)`,
       cline: () => `در تنظیمات Cline یا Roo Code در VS Code:
 - API Provider: OpenAI Compatible
 - Base URL: ${BASE_URL}
-- API Key: sk-gapgpt
+- API Key: YOUR_LOCAL_API_KEY
 - Model ID: claude-sonnet  (یا gpt-6-astra / claude-opus)`,
       python: () => `from openai import OpenAI
 
 client = OpenAI(
     base_url="${BASE_URL}",
-    api_key="sk-gapgpt"
+    api_key="YOUR_LOCAL_API_KEY"
 )
 
 resp = client.chat.completions.create(
@@ -190,7 +190,7 @@ resp = client.chat.completions.create(
 )
 print(resp.choices[0].message.content)`,
       curl: () => `curl.exe -N ${BASE_URL}/chat/completions ^
-  -H "Authorization: Bearer sk-gapgpt" ^
+  -H "Authorization: Bearer YOUR_LOCAL_API_KEY" ^
   -H "Content-Type: application/json" ^
   -d "{\\"model\\":\\"gpt-6-astra\\",\\"stream\\":true,\\"messages\\":[{\\"role\\":\\"user\\",\\"content\\":\\"Hello!\\"}]}"`
     };
@@ -264,7 +264,7 @@ print(resp.choices[0].message.content)`,
           document.getElementById('tokenExp').textContent = a.status === 'expired' ? 'منقضی شده' : 'ثبت نشده';
           document.getElementById('quotaStatus').textContent = '-';
         }
-        document.getElementById('apiKeyHint').textContent = h.api_key_required ? '(از فایل .env)' : 'sk-gapgpt (هر کلیدی آزاد است)';
+        document.getElementById('apiKeyHint').textContent = '(کلید محلی از فایل .env)';
       } catch (e) {
         showMsg('statusMsg', 'خطا در اتصال به سرور محلی: ' + e.message, false);
       }
@@ -352,7 +352,6 @@ print(resp.choices[0].message.content)`,
           method: 'POST',
           headers: {
             'Content-Type': 'application/json',
-            'Authorization': 'Bearer sk-gapgpt',
             'X-New-Chat': 'true'
           },
           body: JSON.stringify({

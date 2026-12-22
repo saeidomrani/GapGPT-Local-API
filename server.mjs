@@ -5,6 +5,7 @@ import crypto from 'crypto';
 import { exec } from 'child_process';
 import { fileURLToPath } from 'url';
 import { getConfig, SESSIONS_PATH } from './src/config.mjs';
+import { validateLocalConfig, isLocalRequest, hasLocalCredential } from './src/local-security.mjs';
 import { mergeWithLiveModels } from './src/models.mjs';
 import {
   getTokens,
@@ -27,6 +28,7 @@ import {
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DASHBOARD_PATH = path.join(__dirname, 'src', 'dashboard.html');
 const config = getConfig();
+validateLocalConfig(config);
 
 // Persistent conversation mapping: client conversation key -> GapGPT chat_token
 let chatSessions = new Map();
@@ -66,17 +68,18 @@ setInterval(async () => {
   } catch {}
 }, 30 * 60 * 1000);
 
-function corsHeaders(extra = {}) {
+function responseHeaders(extra = {}) {
   return {
-    'Access-Control-Allow-Origin': '*',
-    'Access-Control-Allow-Headers': 'Content-Type, Authorization, X-API-Key, X-Conversation-Id, X-Chat-Id, X-OpenWebUI-Chat-Id, X-Reasoning-Effort, X-New-Chat',
-    'Access-Control-Allow-Methods': 'GET, POST, DELETE, OPTIONS',
+    'Cache-Control': 'no-store',
+    'X-Content-Type-Options': 'nosniff',
+    'X-Frame-Options': 'DENY',
+    'Referrer-Policy': 'no-referrer',
     ...extra
   };
 }
 
 function sendJson(res, statusCode, data) {
-  res.writeHead(statusCode, corsHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
+  res.writeHead(statusCode, responseHeaders({ 'Content-Type': 'application/json; charset=utf-8' }));
   res.end(JSON.stringify(data, null, 2));
 }
 
@@ -101,14 +104,6 @@ function readJsonBody(req) {
   });
 }
 
-function isAuthorized(req) {
-  if (!config.apiKey) return true;
-  const auth = req.headers['authorization'] || '';
-  const xKey = req.headers['x-api-key'] || '';
-  if (auth.startsWith('Bearer ') && auth.slice(7).trim() === config.apiKey) return true;
-  if (xKey.trim() === config.apiKey) return true;
-  return false;
-}
 
 function extractConversationKey(req, body) {
   const newChatHeader = (req.headers['x-new-chat'] || '').toString().toLowerCase();
@@ -214,25 +209,44 @@ function estimateTokens(text) {
 }
 
 const server = http.createServer(async (req, res) => {
-  const hostHeader = req.headers.host || `${config.host}:${config.port}`;
-  const url = new URL(req.url || '/', `http://${hostHeader}`);
-  const pathname = url.pathname;
+  if (!isLocalRequest(req.headers, config.port)) {
+    return sendJson(res, 403, { error: { message: 'Only same-origin local requests are allowed.' } });
+  }
 
+  let url;
+  try {
+    const hostHeader = req.headers.host;
+    url = new URL(req.url || '/', `http://${hostHeader}`);
+    if (url.origin !== new URL(`http://${hostHeader}`).origin) {
+      return sendJson(res, 403, { error: { message: 'Invalid request origin.' } });
+    }
+  } catch {
+    return sendJson(res, 400, { error: { message: 'Invalid URL.' } });
+  }
+  const pathname = url.pathname;
+  if (!hasLocalCredential(req.headers, config.apiKey)) {
+    const headers = { 'Content-Type': 'application/json; charset=utf-8' };
+    if (!pathname.startsWith('/v1/') && pathname !== '/models' && pathname !== '/chat/completions') {
+      headers['WWW-Authenticate'] = 'Basic realm="Local dashboard", charset="UTF-8"';
+    }
+    res.writeHead(401, responseHeaders(headers));
+    return res.end(JSON.stringify({ error: { message: 'Local authentication required.' } }));
+  }
   if (req.method === 'OPTIONS') {
-    res.writeHead(204, corsHeaders());
+    res.writeHead(204, responseHeaders());
     return res.end();
   }
 
   // Dashboard UI
   if ((pathname === '/' || pathname === '/dashboard') && req.method === 'GET') {
     if (fs.existsSync(DASHBOARD_PATH)) {
-      res.writeHead(200, corsHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
+      res.writeHead(200, responseHeaders({ 'Content-Type': 'text/html; charset=utf-8' }));
       return res.end(fs.readFileSync(DASHBOARD_PATH, 'utf-8'));
     }
     return sendJson(res, 200, { status: 'ok', service: 'GapGPT Local API' });
   }
 
-  // Public health endpoint
+  // Authenticated health endpoint
   if (pathname === '/health' && req.method === 'GET') {
     const tokenInfo = getTokenStatus();
     return sendJson(res, 200, {
@@ -306,16 +320,6 @@ const server = http.createServer(async (req, res) => {
     // OpenAI-Compatible API endpoints (supports both /v1/... and root /models, /chat/completions)
     const isOpenAIPath = pathname.startsWith('/v1/') || pathname === '/models' || pathname === '/chat/completions';
     if (isOpenAIPath) {
-      if (!isAuthorized(req)) {
-        return sendJson(res, 401, {
-          error: {
-            message: 'Invalid API key. Send Authorization: Bearer <API_KEY>.',
-            type: 'invalid_request_error',
-            code: 'invalid_api_key'
-          }
-        });
-      }
-
       if ((pathname === '/v1/models' || pathname === '/models') && req.method === 'GET') {
         const forceRefresh = url.searchParams.get('refresh') === 'true';
         let liveModels = [];
@@ -323,7 +327,7 @@ const server = http.createServer(async (req, res) => {
           liveModels = await fetchLiveModels({ forceRefresh });
         } catch {}
         const data = mergeWithLiveModels(liveModels);
-        res.writeHead(200, corsHeaders({
+        res.writeHead(200, responseHeaders({
           'Content-Type': 'application/json; charset=utf-8',
           'X-GapGPT-Live-Synced': liveModels.length > 0 ? 'true' : 'false'
         }));
@@ -355,7 +359,7 @@ const server = http.createServer(async (req, res) => {
         const created = Math.floor(Date.now() / 1000);
 
         if (stream) {
-          res.writeHead(200, corsHeaders({
+          res.writeHead(200, responseHeaders({
             'Content-Type': 'text/event-stream; charset=utf-8',
             'Cache-Control': 'no-cache, no-transform',
             'Connection': 'keep-alive',
@@ -523,7 +527,7 @@ server.listen(config.port, config.host, () => {
   console.log('======================================================');
   console.log(`   Base URL  : ${baseUrl}`);
   console.log(`   Dashboard : ${dashUrl}`);
-  console.log(`   API Key   : ${config.apiKey ? '(Protected by .env API_KEY)' : 'Any key (e.g. sk-gapgpt)'}`);
+  console.log('   Local API key required for all endpoints.');
   console.log(`   Auth      : ${tokenInfo.authenticated ? `Active (${tokenInfo.source})` : 'Not logged in yet -> open Dashboard'}`);
   console.log('======================================================');
   console.log('');
