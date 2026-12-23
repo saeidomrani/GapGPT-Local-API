@@ -14,6 +14,24 @@
 
 ---
 
+## 🔐 Local dashboard login | ورود به پنل محلی
+
+> [!IMPORTANT]
+> When the browser asks for a username and password at `http://127.0.0.1:8080/dashboard`, this is the expected local security prompt.
+>
+> - **Username:** `local`
+> - **Password:** the value of `API_KEY` in your project's `.env` file (at least 16 characters).
+> - This is a separate local key, not your GapGPT account password. Never publish your `.env` or real key.
+
+> [!IMPORTANT]
+> اگر هنگام باز کردن پنل محلی با پنجرهٔ درخواست نام کاربری و رمز عبور مواجه شدید، این پنجره برای محافظت از دسترسی به برنامه است.
+>
+> - **Username (نام کاربری):** `local`
+> - **Password (رمز عبور):** مقدار `API_KEY` در فایل `.env` پوشهٔ پروژه (حداقل ۱۶ کاراکتر).
+> - این کلید با رمز حساب GapGPT فرق دارد. فایل `.env` و کلید واقعی خود را منتشر نکنید.
+
+---
+
 ## 📸 Dashboard Preview
 
 ![GapGPT Local API Dashboard](assets/dashboard-preview.png)
